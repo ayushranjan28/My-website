@@ -23,19 +23,65 @@ function resolveBaseUrl(): string | undefined {
   return undefined;
 }
 
-async function getJson<T>(path: string): Promise<T> {
-  const base = resolveBaseUrl();
-  const url = base ? `${base}/api${path}` : `/api${path}`;
-  const res = await fetch(url, process.env.NODE_ENV === 'development'
-    ? { cache: 'no-store' }
-    : { next: { revalidate: 60 } }
-  );
-  if (!res.ok) throw new Error('Failed to fetch ' + path);
-  return res.json();
+async function getJson<T>(path: string, fallback: T): Promise<T> {
+  try {
+    const base = resolveBaseUrl();
+    const url = base ? `${base}/api${path}` : `/api${path}`;
+    const res = await fetch(url, process.env.NODE_ENV === 'development'
+      ? { cache: 'no-store' }
+      : { next: { revalidate: 60 } }
+    );
+    if (!res.ok) return fallback;
+    return res.json();
+  } catch (error) {
+    console.warn(`Failed to fetch ${path}, using fallback data:`, error);
+    return fallback;
+  }
 }
 
-export const fetchSkills = () => getJson<Skill[]>('/skills');
-export const fetchProjects = () => getJson<Project[]>('/projects');
-export const fetchEducation = () => getJson<Education[]>('/education');
-export const fetchExperience = () => getJson<Experience[]>('/experience');
+// Fallback data
+const fallbackSkills: Skill[] = [
+  { name: 'JavaScript' },
+  { name: 'TypeScript' },
+  { name: 'React' },
+  { name: 'Next.js' },
+  { name: 'Node.js' },
+  { name: 'Python' },
+  { name: 'HTML/CSS' },
+  { name: 'Git' }
+];
+
+const fallbackProjects: Project[] = [
+  {
+    title: 'Portfolio Website',
+    stack: 'Next.js, TypeScript, Tailwind CSS',
+    description: 'A modern portfolio website showcasing my projects and skills.'
+  },
+  {
+    title: 'Task Management App',
+    stack: 'React, Node.js, MongoDB',
+    description: 'A full-stack web application for managing tasks and projects.'
+  }
+];
+
+const fallbackEducation: Education[] = [
+  {
+    title: 'Bachelor of Technology',
+    institution: 'University Name',
+    year: '2020-2024'
+  }
+];
+
+const fallbackExperience: Experience[] = [
+  {
+    title: 'Frontend Developer Intern',
+    org: 'Tech Company',
+    year: '2023'
+  }
+];
+
+export const fetchSkills = () => getJson<Skill[]>('/skills', fallbackSkills);
+export const fetchProjects = () => getJson<Project[]>('/projects', fallbackProjects);
+export const fetchEducation = () => getJson<Education[]>('/education', fallbackEducation);
+export const fetchExperience = () => getJson<Experience[]>('/experience', fallbackExperience);
 
